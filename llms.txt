@@ -1,0 +1,19 @@
+# Gifter Wedding
+
+> Indian wedding invitation design previews and original English wording examples. Sample names, dates and venues are fictional.
+
+## Invitation guides
+- [Save the Date invitation](https://builderstack-645.github.io/gifter-wedding/invitations/save-the-date/): Let the people you love know when to keep their calendars free.
+- [Haldi invitation](https://builderstack-645.github.io/gifter-wedding/invitations/haldi/): A bright, joyful invitation to the turmeric celebration.
+- [Mehndi invitation](https://builderstack-645.github.io/gifter-wedding/invitations/mehndi/): Invite your guests to henna, conversation and festive company.
+- [Sangeet invitation](https://builderstack-645.github.io/gifter-wedding/invitations/sangeet/): Set the tone for an evening of dance and celebration.
+- [Wedding invitation](https://builderstack-645.github.io/gifter-wedding/invitations/wedding/): A warm, formal invitation for the ceremony itself.
+- [Reception invitation](https://builderstack-645.github.io/gifter-wedding/invitations/reception/): Gather everyone for a celebration after the ceremony.
+
+- [Invitation wording](https://builderstack-645.github.io/gifter-wedding/wording/)
+- [Invitation timeline](https://builderstack-645.github.io/gifter-wedding/timeline/)
+
+Check the linked product listing for current customisation, pricing and availability.
+
+- [Free invitation wording builder](https://builderstack-645.github.io/gifter-wedding/builder/): Browser-only tool for generating an English draft; no data stored or sent.
+- [Invitation checklist quiz](https://builderstack-645.github.io/gifter-wedding/quiz/): Four fictional invitations to check for missing practical guest details.

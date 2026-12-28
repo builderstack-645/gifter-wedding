@@ -1,0 +1,14 @@
+
+'use strict';
+(()=>{const $=id=>document.getElementById(id),questions=[
+{sample:'Meera & Dev invite you to their Sangeet. Friday, 18 June at 7 pm. Bring your dancing shoes!',options:['The venue or address','A matching photo','A rhyme'],answer:0,why:'Guests need the venue or address to reach the event. A photo or rhyme is optional.'},
+{sample:'Join us for Priya & Arun’s Haldi. 11 am, Orchid Hall. Lunch to follow.',options:['The colour theme','The date','A dress code'],answer:1,why:'The date tells guests which day to arrive. Colour themes and dress codes depend on the hosts.'},
+{sample:'Together with their families, Zara & Kabir invite you to their reception. 7 August, 6 pm, City Gardens. Please RSVP by 25 July.',options:['An RSVP contact or method','A dance playlist','A formal greeting'],answer:0,why:'A deadline alone is not enough. An agreed RSVP contact or method lets guests respond.'},
+{sample:'Nisha & Aman are getting married! 4 September at 5 pm. Grand Hall, Jaipur. RSVP to the family by 20 August. The venue has two halls with the same name.',options:['A gift suggestion','A hashtag','The exact address or map link'],answer:2,why:'When venue names are ambiguous, an exact address or map link helps guests find the correct location.'}];
+ let i=0,score=0,checked=false;
+ function show(){checked=false;const q=questions[i];$('progress').textContent='Question '+(i+1)+' of '+questions.length;$('prompt').textContent='What is the most useful missing detail?';$('sample').textContent=q.sample;$('choices').replaceChildren();q.options.forEach((o,j)=>{const label=document.createElement('label'),input=document.createElement('input');input.type='radio';input.name='option';input.value=String(j);label.append(input,document.createTextNode(o));$('choices').append(label)});$('check').hidden=false;$('check').disabled=false;$('next').hidden=true;$('feedback').textContent='';$('score').textContent=''}
+ $('quizform').addEventListener('submit',ev=>{ev.preventDefault();if(checked)return;const selected=$('choices').querySelector('input:checked');if(!selected){$('feedback').textContent='Choose an answer first.';return;}checked=true;const q=questions[i],correct=Number(selected.value)===q.answer;if(correct)score++;$('feedback').textContent=(correct?'Correct! ':'Not quite. ')+q.why;$('choices').querySelectorAll('input').forEach(x=>x.disabled=true);$('check').disabled=true;if(i<questions.length-1)$('next').hidden=false;else $('score').textContent='Finished: '+score+' / '+questions.length+'. Use the checklist on your own invitation.'});
+ $('next').addEventListener('click',()=>{if(!checked||i>=questions.length-1)return;i++;show();$('choices').querySelector('input').focus()});
+ $('restart').addEventListener('click',()=>{i=0;score=0;show();$('choices').querySelector('input').focus()});show();
+})();
+
