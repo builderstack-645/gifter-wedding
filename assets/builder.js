@@ -82,7 +82,39 @@
  ];
  const accents={'Save the Date':'#a67848','Haldi':'#d59120','Mehndi':'#598267','Sangeet':'#91618b','Wedding':'#b34f42','Reception':'#b18450'};
  function designFor(ev,i){const d=designs[i];return {...d,eventAccent:accents[ev],id:ev.toLowerCase().replaceAll(' ','-')+'-'+String(i+1).padStart(2,'0')};}
- if(typeof module!=='undefined'&&module.exports){module.exports={catalog,labels,designs,designFor};return;}
+
+ const monthNames=['january','february','march','april','may','june','july','august','september','october','november','december'];
+ const dayNames=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+ function validateDate(raw){
+  const t=String(raw).trim().toLowerCase().replace(/\s+/g,' ');if(!t)return {ok:false,code:'missing',message:'Full event date is missing.'};
+  let str=t,weekday=null;const wd=str.match(/^(sun(?:day)?|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?),?\s+/);
+  if(wd){weekday=dayNames.findIndex(x=>x===wd[1]||x.slice(0,3)===wd[1]);str=str.slice(wd[0].length);}
+  let year,month,day;const iso=str.match(/^(\d{4})-(\d{2})-(\d{2})$/),dmy=str.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+),?\s+(\d{4})$/),mdy=str.match(/^([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/);
+  function getMonth(name){const i=monthNames.findIndex(x=>x===name||x.slice(0,3)===name);return i+1;}
+  if(iso){year=Number(iso[1]);month=Number(iso[2]);day=Number(iso[3]);}
+  else if(dmy){day=Number(dmy[1]);month=getMonth(dmy[2]);year=Number(dmy[3]);}
+  else if(mdy){month=getMonth(mdy[1]);day=Number(mdy[2]);year=Number(mdy[3]);}
+  else return {ok:false,code:'ambiguous',message:'Date is ambiguous or not recognised. Use a full date such as 12 June 2027 or 2027-06-12.'};
+  if(month<1||month>12||year<1000||year>9999||day<1)return {ok:false,code:'invalid',message:'Date contains an invalid calendar component. Check the day, month and year.'};
+  const leap=year%4===0&&(year%100!==0||year%400===0),max=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][month-1];
+  if(day>max)return {ok:false,code:'invalid',message:'That day does not exist in the stated month and year. Please check the date.'};
+  if(weekday!==null&&new Date(Date.UTC(year,month-1,day)).getUTCDay()!==weekday)return {ok:false,code:'weekday',message:'The stated weekday does not match the calendar date. Please check both.'};
+  return {ok:true,code:'valid'};
+ }
+ function validateTime(raw){
+  const t=String(raw).trim().toLowerCase().replace(/\s+/g,' ');if(!t)return {ok:false,code:'missing',message:'Arrival or ceremony time is missing.'};
+  if(t==='noon'||t==='midnight')return {ok:true,code:'valid'};
+  const ampm=t.match(/^(\d{1,2})(?::(\d{1,2}))?\s*(a\.?m\.?|p\.?m\.?)$/),clock=t.match(/^(\d{1,2}):(\d{2})$/);
+  if(ampm){const h=Number(ampm[1]),m=ampm[2]===undefined?0:Number(ampm[2]);if(h<1||h>12||m<0||m>59||ampm[2]&&ampm[2].length!==2)return {ok:false,code:'invalid',message:'Invalid 12-hour time. Use hours 1–12 and minutes 00–59, with am or pm.'};return {ok:true,code:'valid'};}
+  if(clock){const h=Number(clock[1]),m=Number(clock[2]);if(h>23||m>59)return {ok:false,code:'invalid',message:'Invalid 24-hour time. Use hours 00–23 and minutes 00–59.'};if(clock[1].length!==2)return {ok:false,code:'ambiguous',message:'Time is ambiguous. Use two-digit 24-hour time (07:30) or write 7:30 am/pm.'};return {ok:true,code:'valid'};}
+  return {ok:false,code:'ambiguous',message:'Time is ambiguous or not recognised. Use 6:30 pm, 18:30, noon or midnight.'};
+ }
+ function exportReviewIssues(fieldIssues,modified,draft){
+  const issues=[...fieldIssues];if(modified)issues.push('You edited the wording directly; the field checks cannot verify free-text edits.');
+  if(/\[[^\]\n]+\]/.test(draft))issues.push('The draft still contains bracketed placeholders.');
+  return issues;
+ }
+ if(typeof module!=='undefined'&&module.exports){module.exports={catalog,labels,designs,designFor,validateDate,validateTime,exportReviewIssues};return;}
 
  const $=id=>document.getElementById(id),form=$('word-form'),draft=$('draft'),styleList=$('style-list');
  let selected=0,format='whatsapp',modified=false;
@@ -99,14 +131,13 @@
  function warning(){
   const issues=[];
   if(!get('names'))issues.push('Add or verify the couple’s names.');
-  if(!get('date'))issues.push('Full event date is missing.');
-  else if(/^\d{1,2}[\s./-]\d{1,2}(?:[\s./-]\d{2,4})?$/.test(get('date'))||!/\d{4}/.test(get('date')))issues.push('Date may be ambiguous. Prefer day, month in words and four-digit year.');
-  if(event()!=='Save the Date'&&!get('time'))issues.push('Arrival or ceremony time is missing.');
-  if(get('time')&&!/(?:\b(?:am|pm|a\.m\.|p\.m\.)\b|(?:^|\s)(?:[01]\d|2[0-3]):[0-5]\d(?:$|\s)|\bnoon\b|\bmidnight\b)/i.test(get('time')))issues.push('Time may be ambiguous. Include am/pm or a 24-hour time.');
+  const date=validateDate(get('date'));if(!date.ok)issues.push(date.message);
+  if(event()!=='Save the Date'||get('time')){const time=validateTime(get('time'));if(!time.ok)issues.push(time.message);}
   if(!get('venue'))issues.push(event()==='Save the Date'?'City is missing.':'Full venue and city are missing.');
   const v=$('validation');v.replaceChildren();
-  const p=document.createElement('strong');p.textContent=issues.length?'Review these details':'Details entered. Please verify against your confirmed event.';v.append(p);
+  const p=document.createElement('strong');p.textContent=issues.length?'Review these details':'Date and time format checked. Verify all event details with your hosts.';v.append(p);
   if(issues.length){const u=document.createElement('ul');issues.forEach(t=>{const li=document.createElement('li');li.textContent=t;u.append(li)});v.append(u);}
+  return issues;
  }
  function build(i){
   const head=event(),names=value('names','[Couple’s names]'),body=catalog[head][i],d=details(),rsvp=get('rsvp'),extra=get('extra');
@@ -250,6 +281,8 @@
   c.setAttribute('aria-label','Personalised '+designFor(event(),selected).name+' invitation preview');
  }
  $('download-card').addEventListener('click',()=>{
+  const issues=exportReviewIssues(warning(),modified,draft.value);
+  if(issues.length&&!window.confirm('Review before downloading:\n\n'+issues.join('\n')+'\n\nDownload anyway?')){$('status').textContent='Download cancelled. Review your details first.';return;}
   const c=document.createElement('canvas');c.width=1080;c.height=1500;
   if(!paintCard(c,draft.value,event(),selected)){$('status').textContent='The wording is too long for a readable card. Shorten it and try again.';return;}
   c.toBlob(blob=>{if(!blob){$('status').textContent='Could not create image in this browser.';return;}const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='wedding-invitation-card.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);$('status').textContent='Card image created. Check your downloads.';},'image/png');
